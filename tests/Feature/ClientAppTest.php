@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\Ads;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -31,6 +33,31 @@ class ClientAppTest extends TestCase
             ->assertDontSee('secret123')->assertDontSee('client_token');
         $this->get('/')->assertOk()->assertViewIs('welcome')->assertSee(url('/app').'/');
         $this->get('/admin/login')->assertOk();
+    }
+
+    public function test_ads_include_a_working_image_url_without_a_storage_symlink(): void
+    {
+        Storage::fake('public');
+        $photo = file_get_contents(public_path('client/images/royal-dream-logo.webp'));
+        Storage::disk('public')->put('images/ad.webp', $photo);
+        $ad = Ads::forceCreate(['url' => 'images/ad.webp']);
+
+        $this->assertSame('images/ad.webp', $ad->toArray()['url']);
+        $this->assertSame(route('ads.image', $ad), $ad->toArray()['image_url']);
+        $response = $this->get($ad->image_url)->assertOk()
+            ->assertHeader('Content-Type', 'image/webp')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->assertSame($photo, $response->streamedContent());
+    }
+
+    public function test_ad_images_return_404_for_missing_or_unsafe_paths(): void
+    {
+        Storage::fake('public');
+        foreach (['images/missing.jpg', '../private.jpg', 'images/../../private.jpg', 'images/script.php'] as $path) {
+            $ad = Ads::forceCreate(['url' => $path]);
+            $this->get($ad->image_url)->assertNotFound();
+        }
+        $this->get('/app/ads/999999/image')->assertNotFound();
     }
 
     public function test_manifest_and_worker_are_scoped_to_client_and_cache_no_api_data(): void

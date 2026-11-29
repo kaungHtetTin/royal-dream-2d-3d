@@ -5,7 +5,7 @@
     "src": "public/client/app.css"
   },
   "public/client/app.js": {
-    "file": "assets/app-7d096f3f.js",
+    "file": "assets/app-c3160721.js",
     "isEntry": true,
     "src": "public/client/app.js"
   },
@@ -38,7 +38,7 @@
     "src": "public/client/fonts/poppins_semibold.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-cebd4562.css",
+    "file": "assets/app-b0abd4e2.css",
     "isEntry": true,
     "src": "resources/css/app.css"
   },

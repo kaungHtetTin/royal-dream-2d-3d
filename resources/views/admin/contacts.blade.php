@@ -152,7 +152,7 @@
                                             @forelse ($ads as $ad)
                                                 <tr>
                                                     <td>
-                                                        <img class="asset-thumb" src="{{ Storage::url('app/public/' . $ad->url) }}" alt="Ad photo">
+                                                        <img class="asset-thumb" src="{{ $ad->image_url }}" alt="Ad photo">
                                                     </td>
                                                     <td>
                                                         <a class="icon-btn small danger" href="#" data-toggle="modal" data-target="#delete-ad-{{ $ad->id }}"
