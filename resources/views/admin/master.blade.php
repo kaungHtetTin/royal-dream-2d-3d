@@ -5,7 +5,7 @@
 
 <body id="page-top">
 
-    <div class="app-root" data-theme="dark" style="--color-primary: #d4af37">
+    <div class="app-root" data-theme="dark">
     <!-- Page Wrapper -->
     <div id="wrapper" class="admin-app">
 

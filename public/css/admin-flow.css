@@ -72,6 +72,11 @@
   padding-top: 54px;
 }
 
+/* Let the theme background show through the legacy SB Admin wrapper. */
+.app-root #wrapper #content-wrapper {
+  background: transparent;
+}
+
 .admin-content {
   padding: 20px;
 }
@@ -702,8 +707,7 @@
   background: var(--color-soft);
 }
 
-.segmented-control button,
-.brand-swatches button {
+.segmented-control button {
   border: 0;
   cursor: pointer;
 }
@@ -721,29 +725,6 @@
   color: var(--color-text);
   background: var(--color-surface);
   box-shadow: 0 1px 3px rgb(212 175 55 / 20%);
-}
-
-.brand-swatches {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin-top: 10px;
-}
-
-.brand-swatches button {
-  width: 25px;
-  height: 25px;
-  border: 2px solid var(--color-surface);
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px var(--color-border);
-}
-
-.brand-swatches input {
-  width: 34px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  background: transparent;
 }
 
 .admin-page-heading {
@@ -2701,9 +2682,7 @@
   --color-bg: #f7f3e8; --color-surface: #fffdf6;
   --color-glass: rgb(255 253 246 / 92%); --color-text: #241e10;
   --color-muted: #75694b; --color-soft: #eee5ce;
-  --color-primary: #8a650a; --color-border: rgb(138 101 10 / 20%);
+  --color-border: rgb(138 101 10 / 20%);
 }
 .btn.primary, .app-root .btn-primary { color: #100d05 !important; }
-.app-root[data-theme="light"] .btn.primary,
-.app-root[data-theme="light"] .btn-primary { color: #fff !important; }
 .admin-brand strong { font-size: 12px; line-height: 1.5; }

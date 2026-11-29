@@ -22,7 +22,7 @@
         </a>
 
         <div class="theme-control" data-theme-control>
-            <button class="icon-btn" type="button" data-admin-theme-toggle aria-label="Theme and brand">
+            <button class="icon-btn" type="button" data-admin-theme-toggle aria-label="Theme mode">
                 <i class="fas fa-palette"></i>
             </button>
             <div class="theme-popover glass">
@@ -30,15 +30,6 @@
                 <div class="segmented-control" data-theme-mode>
                     <button type="button" data-theme-value="light">Light</button>
                     <button type="button" data-theme-value="dark">Dark</button>
-                </div>
-
-                <p class="eyebrow mt-3">Brand color</p>
-                <div class="brand-swatches">
-                    <button type="button" style="background:#d4af37" data-brand-value="#d4af37" aria-label="Royal gold"></button>
-                    <button type="button" style="background:#2874bc" data-brand-value="#2874bc" aria-label="Blue"></button>
-                    <button type="button" style="background:#168255" data-brand-value="#168255" aria-label="Green"></button>
-                    <button type="button" style="background:#b77700" data-brand-value="#b77700" aria-label="Amber"></button>
-                    <input type="color" value="#d4af37" data-brand-picker aria-label="Custom brand color">
                 </div>
             </div>
         </div>
@@ -99,8 +90,6 @@
         const control = document.querySelector('[data-theme-control]');
         const toggle = document.querySelector('[data-admin-theme-toggle]');
         const modeButtons = document.querySelectorAll('[data-theme-value]');
-        const brandButtons = document.querySelectorAll('[data-brand-value]');
-        const brandPicker = document.querySelector('[data-brand-picker]');
         const profileMenu = document.querySelector('[data-profile-menu]');
         const profileToggle = document.querySelector('[data-profile-menu-toggle]');
 
@@ -112,14 +101,8 @@
             modeButtons.forEach((button) => button.classList.toggle('active', button.dataset.themeValue === theme));
         };
 
-        const setBrand = (brand) => {
-            root.style.setProperty('--color-primary', brand);
-            localStorage.setItem('royaldream.brand', brand);
-            if (brandPicker) brandPicker.value = brand;
-        };
-
         setTheme(localStorage.getItem('royaldream.theme') || 'dark');
-        setBrand(localStorage.getItem('royaldream.brand') || '#d4af37');
+        localStorage.removeItem('royaldream.brand');
 
         toggle.addEventListener('click', () => {
             control.classList.toggle('open');
@@ -148,13 +131,5 @@
         modeButtons.forEach((button) => {
             button.addEventListener('click', () => setTheme(button.dataset.themeValue));
         });
-
-        brandButtons.forEach((button) => {
-            button.addEventListener('click', () => setBrand(button.dataset.brandValue));
-        });
-
-        if (brandPicker) {
-            brandPicker.addEventListener('input', () => setBrand(brandPicker.value));
-        }
     })();
 </script>
