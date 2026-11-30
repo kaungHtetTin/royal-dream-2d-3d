@@ -11,6 +11,7 @@
 
         <!-- Sidebar -->
         @include('admin.components.side-bar')
+        <div class="admin-sidebar-backdrop" data-admin-sidebar-backdrop aria-hidden="true"></div>
         <!-- End of Sidebar -->
 
         <!-- Content Wrapper -->
@@ -56,6 +57,7 @@
 
     <!-- Custom scripts for all pages-->
     <script src="{{asset('js/sb-admin-2.min.js')}}"></script>
+    <script src="{{asset('js/admin-navigation.js')}}"></script>
 
 
     @stack('scripts')

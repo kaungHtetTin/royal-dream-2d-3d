@@ -5,7 +5,7 @@
 @endphp
 
 <header class="admin-topbar glass">
-    <button id="sidebarToggleTop" class="icon-btn d-md-none" type="button" aria-label="Toggle sidebar">
+    <button class="icon-btn admin-sidebar-toggle" data-admin-sidebar-toggle type="button" aria-label="Open navigation" aria-controls="accordionSidebar" aria-expanded="false">
         <i class="fa fa-bars"></i>
     </button>
 
@@ -17,7 +17,7 @@
     </form>
 
     <div class="topbar-actions">
-        <a class="icon-btn d-sm-none" href="{{ route('admin.users.search') }}" aria-label="Search">
+        <a class="icon-btn admin-mobile-search" href="{{ route('admin.users.search') }}" aria-label="Search">
             <i class="fas fa-search"></i>
         </a>
 
