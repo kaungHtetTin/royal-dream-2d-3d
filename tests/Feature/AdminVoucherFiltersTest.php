@@ -81,6 +81,20 @@ class AdminVoucherFiltersTest extends TestCase
         file_put_contents(storage_path('app/previews/admin-voucher-filters.html'), $response->getContent());
     }
 
+    public function test_admin_top_up_layout_preview(): void
+    {
+        // Support the existing MySQL date expressions in this isolated SQLite preview.
+        $pdo = DB::connection()->getPdo();
+        foreach (['YEAR' => 'Y', 'MONTH' => 'n', 'DAY' => 'j'] as $function => $format) {
+            $pdo->sqliteCreateFunction($function, fn ($value) => (int) date($format, strtotime($value)), 1);
+        }
+        $response = $this->get('/admin/transactions')->assertOk()->assertSee('Top up requests');
+        if (! is_dir(storage_path('app/previews'))) {
+            mkdir(storage_path('app/previews'), 0775, true);
+        }
+        file_put_contents(storage_path('app/previews/admin-top-up.html'), $response->getContent());
+    }
+
     public function test_filters_combine_and_keep_leading_zeroes(): void
     {
         $response = $this->get('/admin/vouchers/2d?q=Alice&clock_id=12&number=07&status=unpaid_win&date_from=2026-11-11&date_to=2026-11-11')

@@ -15,7 +15,7 @@
     const icon = toggle.querySelector('i');
 
     // Keep this breakpoint aligned with the drawer styles in admin-flow.css.
-    const compactScreen = window.matchMedia('(max-width: 1199.98px)');
+    const compactScreen = window.matchMedia('(max-width: 991.98px)');
     let isOpen = false;
 
     function setOpen(open, restoreFocus = true) {
