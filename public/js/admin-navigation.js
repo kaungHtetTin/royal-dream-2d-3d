@@ -4,10 +4,15 @@
     const root = document.querySelector('.app-root');
     const sidebar = document.getElementById('accordionSidebar');
     const toggle = document.querySelector('[data-admin-sidebar-toggle]');
-    const close = document.querySelector('[data-admin-sidebar-close]');
     const backdrop = document.querySelector('[data-admin-sidebar-backdrop]');
     const main = document.getElementById('content-wrapper');
-    if (!root || !sidebar || !toggle || !close || !backdrop || !main) return;
+    if (!root || !sidebar || !toggle || !backdrop || !main) return;
+
+    // The same button belongs to the topbar when closed and the drawer when open.
+    // Keep it outside the inert content while the drawer is open.
+    const toggleHome = document.createComment('Navigation toggle');
+    toggle.before(toggleHome);
+    const icon = toggle.querySelector('i');
 
     // Keep this breakpoint aligned with the drawer styles in admin-flow.css.
     const compactScreen = window.matchMedia('(max-width: 1199.98px)');
@@ -19,14 +24,19 @@
         document.body.classList.toggle('admin-navigation-locked', isOpen);
         toggle.setAttribute('aria-expanded', String(isOpen));
         toggle.setAttribute('aria-label', isOpen ? 'Close navigation' : 'Open navigation');
+        icon.classList.toggle('fa-bars', !isOpen);
+        icon.classList.toggle('fa-times', isOpen);
         sidebar.inert = compactScreen.matches && !isOpen;
-        main.inert = isOpen;
 
         if (isOpen) {
+            sidebar.prepend(toggle);
+            main.inert = true;
             sidebar.setAttribute('role', 'dialog');
             sidebar.setAttribute('aria-modal', 'true');
-            close.focus({ preventScroll: true });
+            toggle.focus({ preventScroll: true });
         } else {
+            main.inert = false;
+            toggleHome.after(toggle);
             sidebar.removeAttribute('role');
             sidebar.removeAttribute('aria-modal');
             if (restoreFocus && compactScreen.matches) toggle.focus({ preventScroll: true });
@@ -34,7 +44,6 @@
     }
 
     toggle.addEventListener('click', () => setOpen(!isOpen));
-    close.addEventListener('click', () => setOpen(false));
     backdrop.addEventListener('click', () => setOpen(false));
     sidebar.addEventListener('click', (event) => {
         if (event.target.closest('a[href]') && isOpen) setOpen(false);
@@ -64,7 +73,7 @@
         const focusWasInSidebar = sidebar.contains(document.activeElement);
         const focusWasOnToggle = document.activeElement === toggle;
         setOpen(false, focusWasInSidebar);
-        if (!compactScreen.matches && (focusWasOnToggle || document.activeElement === close)) {
+        if (!compactScreen.matches && focusWasOnToggle) {
             sidebar.querySelector('a[href]').focus({ preventScroll: true });
         }
     });

@@ -15,14 +15,17 @@ test.beforeEach(async ({ page, baseURL }) => {
     await page.route('**/api/admin-notify*', route => route.fulfill({ json: { transaction_req: 0, withdraw_req: 0 } }));
 });
 
-for (const width of [360, 390, 768, 1024, 1199]) {
+for (const width of [360, 390, 576, 768, 820, 1024, 1199]) {
     test(`navigation opens and closes at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 844 });
         await page.goto('/admin/vouchers/2d');
         const sidebar = page.locator('#accordionSidebar');
+        const toggle = page.locator('[data-admin-sidebar-toggle]');
         const open = page.getByRole('button', { name: 'Open navigation', exact: true });
         await expect(sidebar).toBeHidden();
         await expect(open).toBeVisible();
+        await expect(toggle).toHaveCount(1);
+        await expect(page.locator('[data-admin-sidebar-close]')).toHaveCount(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         expect((await page.locator('.admin-topbar').boundingBox()).x).toBe(0);
 
@@ -30,6 +33,8 @@ for (const width of [360, 390, 768, 1024, 1199]) {
         await expect(sidebar).toBeVisible();
         await expect(page.getByRole('dialog', { name: 'Admin sidebar' })).toBeVisible();
         await expect(sidebar.getByRole('button', { name: 'Close navigation', exact: true })).toBeFocused();
+        await expect(toggle).toHaveCount(1);
+        await expect(toggle.locator('i')).toHaveClass(/fa-times/);
         await expect(sidebar.getByRole('link', { name: /Dashboard/ })).toBeVisible();
         await expect(sidebar.getByRole('link', { name: 'MM 2D Vouchers', exact: true })).toBeVisible();
         await expect.poll(async () => (await sidebar.boundingBox()).x).toBe(0);
@@ -38,9 +43,16 @@ for (const width of [360, 390, 768, 1024, 1199]) {
         await expect(sidebar).toBeHidden();
         await expect(open).toBeFocused();
 
-        await open.click();
-        await page.locator('[data-admin-sidebar-close]').click();
-        await expect(sidebar).toBeHidden();
+        // Repeated clicks must operate the SAME button, including after animations.
+        for (let cycle = 0; cycle < 3; cycle++) {
+            await toggle.click();
+            await expect(sidebar).toBeVisible();
+            await toggle.click();
+            await expect(sidebar).toBeHidden();
+            await expect(toggle).toHaveCount(1);
+            await expect(toggle.locator('i')).toHaveClass(/fa-bars/);
+            await expect(page.locator('.admin-topbar [data-admin-sidebar-toggle]')).toBeVisible();
+        }
         await open.click();
         await page.locator('[data-admin-sidebar-backdrop]').click({ position: { x: width - 10, y: 100 } });
         await expect(sidebar).toBeHidden();
@@ -55,7 +67,7 @@ test('drawer traps focus and resets correctly across desktop resize', async ({ p
     await page.keyboard.press('Shift+Tab');
     await expect(page.locator('#accordionSidebar').getByRole('link', { name: /Logout/ })).toBeFocused();
     await page.keyboard.press('Tab');
-    await expect(page.locator('[data-admin-sidebar-close]')).toBeFocused();
+    await expect(page.locator('[data-admin-sidebar-toggle]')).toBeFocused();
     await page.setViewportSize({ width: 1200, height: 800 });
     await expect(page.locator('#accordionSidebar')).toBeVisible();
     await expect(page.locator('[data-admin-sidebar-toggle]')).toBeHidden();
@@ -65,6 +77,35 @@ test('drawer traps focus and resets correctly across desktop resize', async ({ p
     await expect(page.locator('#accordionSidebar')).toBeHidden();
     await page.getByRole('button', { name: 'Open navigation', exact: true }).click();
     await expect(page.locator('#accordionSidebar')).toBeVisible();
+});
+
+test('drawer submenu buttons and navigation links work on a short touch screen', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, viewport: { width: 820, height: 500 }, hasTouch: true });
+    const page = await context.newPage();
+    const html = fs.readFileSync(path.resolve('storage/app/previews/admin-voucher-filters.html'), 'utf8')
+        .replaceAll('http://localhost', baseURL);
+    await page.route('**/admin/vouchers/2d**', route => route.fulfill({ contentType: 'text/html', body: html }));
+    await page.goto('/admin/vouchers/2d');
+    const toggle = page.locator('[data-admin-sidebar-toggle]');
+    await toggle.tap();
+    const reports = page.locator('#accordionSidebar .nav-toggle[aria-controls="report-nav"]');
+    await reports.tap();
+    await expect(reports).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('#report-nav a').first()).toBeVisible();
+    await reports.tap();
+    await expect(page.locator('#report-nav')).toBeHidden();
+    // A same-page navigation must close the drawer and leave content usable.
+    await Promise.all([
+        page.waitForNavigation(),
+        page.locator('#voucher-nav').getByRole('link', { name: 'MM 2D Vouchers', exact: true }).tap(),
+    ]);
+    await expect(page.locator('#accordionSidebar')).toBeHidden();
+    await expect(toggle).toBeVisible();
+    await expect(page.getByLabel('Customer / voucher')).toBeEditable();
+    await toggle.tap();
+    await toggle.tap();
+    await expect(page.locator('#accordionSidebar')).toBeHidden();
+    await context.close();
 });
 
 test('desktop keeps full navigation visible', async ({ page }) => {

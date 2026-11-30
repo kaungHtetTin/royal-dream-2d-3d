@@ -44,9 +44,6 @@
 @endphp
 
 <aside class="admin-sidebar glass" id="accordionSidebar" aria-label="Admin sidebar" tabindex="-1">
-    <button class="icon-btn admin-sidebar-close" data-admin-sidebar-close type="button" aria-label="Close navigation">
-        <i class="fas fa-times" aria-hidden="true"></i>
-    </button>
     <a class="admin-brand" href="{{ route('admin.index') }}">
         <img src="{{ asset('img/royal-dream-logo-small.webp') }}" alt="Royal Dream 2D 3D">
         <div>

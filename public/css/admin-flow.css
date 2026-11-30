@@ -73,7 +73,6 @@
 }
 
 .admin-sidebar-toggle,
-.admin-sidebar-close,
 .admin-sidebar-backdrop,
 .admin-mobile-search {
   display: none !important;
@@ -2603,15 +2602,14 @@ body.admin-navigation-locked {
     padding-right: 40px;
   }
 
-  .admin-sidebar-toggle,
-  .admin-sidebar-close {
+  .admin-sidebar-toggle {
     display: inline-grid !important;
     flex: 0 0 auto;
     min-width: 40px;
     min-height: 40px;
   }
 
-  .admin-sidebar-close {
+  .admin-sidebar .admin-sidebar-toggle {
     position: absolute;
     top: max(12px, env(safe-area-inset-top));
     right: 10px;

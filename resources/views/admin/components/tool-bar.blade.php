@@ -6,7 +6,7 @@
 
 <header class="admin-topbar glass">
     <button class="icon-btn admin-sidebar-toggle" data-admin-sidebar-toggle type="button" aria-label="Open navigation" aria-controls="accordionSidebar" aria-expanded="false">
-        <i class="fa fa-bars"></i>
+        <i class="fas fa-bars" aria-hidden="true"></i>
     </button>
 
     <form action="{{ route('admin.users.search') }}" class="global-search" method="GET">
