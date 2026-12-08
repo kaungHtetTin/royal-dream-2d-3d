@@ -39,6 +39,8 @@ class LotteryTypeController extends Controller
         $req->validate([
             'multiplication'=>'required',
             'close_before'=>'required',
+            'bonus_percentage' => 'required|numeric|between:0,100|regex:/^\d+(\.\d{1,2})?$/',
+            'bonus_enabled' => 'required|boolean',
             'bonus_multiplication' => $lottery_type->id == 3 ? 'required|integer|min:1|max:2147483647' : 'nullable',
         ]);
 
@@ -48,6 +50,8 @@ class LotteryTypeController extends Controller
         }
         $lottery_type->save();
 
+        $lottery_clock->bonus_percentage = $req->bonus_percentage;
+        $lottery_clock->bonus_enabled = $req->boolean('bonus_enabled');
         $lottery_clock->close_before = $req->close_before;
         $lottery_clock->save();
 

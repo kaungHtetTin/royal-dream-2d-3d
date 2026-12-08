@@ -8,6 +8,7 @@ use App\Models\Voucher;
 use App\Models\LotteryType;
 use App\Models\Number;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class RunTaskFor3D extends Command
@@ -48,11 +49,29 @@ class RunTaskFor3D extends Command
             $win_num = (string) $result['number'];
             validator(['number' => $win_num], ['number' => ['required', 'regex:/\A[0-9]{3}\z/']])->validate();
 
-            $lottery = new Lottery();
-            $lottery->lottery_type_id = 3;
-            $lottery->clock_id = 5;        
-            $lottery->number = $win_num;         
-            $lottery->save();
+            $released = DB::transaction(function () use ($win_num, $drawDate, $clock_id, $lottery_type_id) {
+                $type = LotteryType::whereKey(3)->lockForUpdate()->firstOrFail();
+                if ($type->release_mode != 1 || Lottery::where('lottery_type_id', 3)->where('clock_id', 5)
+                    ->whereDate('created_at', $drawDate->toDateString())->exists()) {
+                    return false;
+                }
+                $lottery = new Lottery();
+                $lottery->lottery_type_id = 3;
+                $lottery->clock_id = 5;
+                $lottery->number = $win_num;
+                $lottery->save();
+
+                $vouchers = Voucher::where('lottery_type_id', 3)->where('clock_id', 5)
+                    ->whereDate('created_at', $drawDate->toDateString())->where('verified', 0)->where('win', 0);
+                app(\App\Services\DrawBetBonus::class)->apply($lottery, clone $vouchers);
+                app(\App\Services\ThreeDWinRules::class)->apply($vouchers, $win_num);
+                Number::where('clock_id', $clock_id)->where('lottery_type_id', $lottery_type_id)
+                    ->update(['demand' => 0, 'disable' => 0]);
+                return true;
+            });
+            if (! $released) {
+                return Command::SUCCESS;
+            }
 
             Log::channel('single')->info('Lottery winning digit recorded.', [
                 'lottery_type_id' => $lottery_type_id,
@@ -62,14 +81,6 @@ class RunTaskFor3D extends Command
                 'recorded_at' => now('Asia/Yangon')->toDateTimeString(),
                 'timezone' => 'Asia/Yangon',
             ]);
-
-            app(\App\Services\ThreeDWinRules::class)->apply(
-                Voucher::where('lottery_type_id', 3)->where('clock_id', 5)
-                    ->whereDate('created_at', $drawDate->toDateString()),
-                $win_num
-            );
-
-            Number::where('clock_id',$clock_id)->where('lottery_type_id',$lottery_type_id)->update(['demand'=>0,'disable'=>0]);
         }
 
         return Command::SUCCESS;

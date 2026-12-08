@@ -122,7 +122,7 @@ class ThreeDBonusWinTest extends TestCase
         $this->assertDatabaseHas('lottery_types', ['id' => 3, 'bonus_coefficient' => 10]);
         $this->get(route('admin.lottery-types.edit', 3))->assertOk()->assertSee('Bonus multiplication');
         $this->put(route('admin.lottery-types.update', 3), ['multiplication' => 600,
-            'bonus_multiplication' => 25, 'close_before' => 15])->assertRedirect();
+            'bonus_multiplication' => 25, 'close_before' => 15, 'bonus_percentage' => 0, 'bonus_enabled' => 0])->assertRedirect();
         $this->assertDatabaseHas('lottery_types', ['id' => 3, 'coefficient' => 600, 'bonus_coefficient' => 25]);
         foreach ([0, -1, 'abc', 1.5] as $invalid) {
             $this->putJson(route('admin.lottery-types.update', 3), ['multiplication' => 600,

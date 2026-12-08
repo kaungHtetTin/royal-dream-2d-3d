@@ -45,6 +45,7 @@ class Thai2DRelease
 
             $vouchers = Voucher::whereDate('created_at', $date)
                 ->where('lottery_type_id', 2)->where('clock_id', $clockId);
+            app(DrawBetBonus::class)->apply($lottery, clone $vouchers);
             (clone $vouchers)->where('number', $result['twod'])->update(['win' => 1]);
             (clone $vouchers)->where('number', '!=', $result['twod'])
                 ->update(['win' => 0, 'verified' => 1]);

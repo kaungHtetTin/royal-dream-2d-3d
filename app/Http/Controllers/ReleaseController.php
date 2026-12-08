@@ -46,30 +46,28 @@ class ReleaseController extends Controller
         }
 
 
-        $lottery = new Lottery();
-        $lottery->lottery_type_id = $lottery_type_id ;
-        $lottery->clock_id = $clock_id;        
-        $lottery->number = $win_num;         
-        $lottery->save();
+        DB::transaction(function () use ($lottery_type_id, $clock_id, $win_num) {
+            LotteryType::whereKey($lottery_type_id)->lockForUpdate()->firstOrFail();
+            $date = now('Asia/Yangon')->toDateString();
+            if (Lottery::where('lottery_type_id', $lottery_type_id)->where('clock_id', $clock_id)
+                ->whereDate('created_at', $date)->exists()) {
+                return;
+            }
+            $lottery = new Lottery();
+            $lottery->lottery_type_id = $lottery_type_id;
+            $lottery->clock_id = $clock_id;
+            $lottery->number = $win_num;
+            $lottery->save();
 
-        Voucher::where(DB::raw("DAY(created_at)"),date('d'))
-        ->where(DB::raw("MONTH(created_at)"),date('m'))
-        ->where(DB::raw("YEAR(created_at)"),date('Y'))
-        ->where('lottery_type_id',$lottery_type_id )
-        ->where('clock_id',$clock_id)
-        ->where('number',$win_num)
-        ->update(['win'=>1]);
+            $vouchers = Voucher::whereDate('created_at', $date)
+                ->where('lottery_type_id', $lottery_type_id)->where('clock_id', $clock_id);
+            app(\App\Services\DrawBetBonus::class)->apply($lottery, clone $vouchers);
+            (clone $vouchers)->where('number', $win_num)->update(['win' => 1]);
+            (clone $vouchers)->where('number', '!=', $win_num)->update(['win' => 0, 'verified' => 1]);
 
-        Voucher::where(DB::raw("DAY(created_at)"),date('d'))
-        ->where(DB::raw("MONTH(created_at)"),date('m'))
-        ->where(DB::raw("YEAR(created_at)"),date('Y'))
-        ->where('lottery_type_id',$lottery_type_id )
-        ->where('clock_id',$clock_id)
-        ->where('number','!=',$win_num)
-        ->update(['win'=>0,'verified'=>1]);
-
-        Number::where('clock_id',$clock_id)->where('lottery_type_id',$lottery_type_id)->update(['demand'=>0,'disable'=>0]);
-        HotNumber::where('clock_id',$clock_id)->where('lottery_type_id',$lottery_type_id)->delete();
+            Number::where('clock_id', $clock_id)->where('lottery_type_id', $lottery_type_id)->update(['demand' => 0, 'disable' => 0]);
+            HotNumber::where('clock_id', $clock_id)->where('lottery_type_id', $lottery_type_id)->delete();
+        });
 
         return redirect()->route('admin.index');
     }
@@ -83,18 +81,25 @@ class ReleaseController extends Controller
         $clock_id = 5;
         $win_num = $req->lottery_number;
 
-        $lottery = new Lottery();
-        $lottery->lottery_type_id = 3;
-        $lottery->clock_id = 5;        
-        $lottery->number = $win_num;         
-        $lottery->save();
+        DB::transaction(function () use ($win_num, $lottery_type_id, $clock_id) {
+            LotteryType::whereKey(3)->lockForUpdate()->firstOrFail();
+            if (Lottery::where('lottery_type_id', 3)->where('clock_id', 5)
+                ->whereDate('created_at', now('Asia/Yangon')->toDateString())->exists()) {
+                return;
+            }
+            $lottery = new Lottery();
+            $lottery->lottery_type_id = 3;
+            $lottery->clock_id = 5;
+            $lottery->number = $win_num;
+            $lottery->save();
 
-        app(\App\Services\ThreeDWinRules::class)->apply(
-            Voucher::where('lottery_type_id', 3)->where('clock_id', 5),
-            $win_num
-        );
-
-        Number::where('clock_id',$clock_id)->where('lottery_type_id',$lottery_type_id)->update(['demand'=>0,'disable'=>0]);
+            $vouchers = Voucher::where('lottery_type_id', 3)->where('clock_id', 5)
+                ->whereDate('created_at', now('Asia/Yangon')->toDateString())
+                ->where('verified', 0)->where('win', 0);
+            app(\App\Services\DrawBetBonus::class)->apply($lottery, clone $vouchers);
+            app(\App\Services\ThreeDWinRules::class)->apply($vouchers, $win_num);
+            Number::where('clock_id', $clock_id)->where('lottery_type_id', $lottery_type_id)->update(['demand' => 0, 'disable' => 0]);
+        });
         return redirect()->route('admin.index');
     }
 }

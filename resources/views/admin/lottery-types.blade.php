@@ -32,6 +32,8 @@
                             <th>Multiplier</th>
                             <th>Clock</th>
                             <th>Close Before</th>
+                            <th>Bonus %</th>
+                            <th>Bonus Enable</th>
                             <th>Release Mode</th>
                             <th>Status</th>
                             <th>Action</th>
@@ -61,6 +63,8 @@
                                     <span class="clock-pill">{{ $lotteryHour }}:{{ $lotteryMinute }} {{ $clock->morning == 1 ? 'AM' : 'PM' }}</span>
                                 </td>
                                 <td>{{ number_format($lottery->close_before) }} min</td>
+                                <td>{{ $lottery->bonus_percentage }}%</td>
+                                <td>{{ $lottery->bonus_enabled ? 'Enabled' : 'Disabled' }}</td>
                                 <td>
                                     <div class="release-toggle {{ $isAuto ? 'is-auto' : 'is-manual' }}" aria-label="{{ $lottery->lottery_type->type }} release mode">
                                         <a class="{{ $isAuto ? 'active' : '' }}" href="{{ route('admin.lottery-types.release_auto', $lottery->lottery_type->id) }}"
@@ -104,7 +108,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7"><span class="muted">No lottery type schedules found.</span></td>
+                                <td colspan="9"><span class="muted">No lottery type schedules found.</span></td>
                             </tr>
                         @endforelse
                     </tbody>

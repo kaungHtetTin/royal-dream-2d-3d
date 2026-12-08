@@ -71,6 +71,27 @@
                     @endif
 
                     <label class="form-field">
+                        <span>Bonus %</span>
+                        <input type="number" name="bonus_percentage" min="0" max="100" step="0.01" required
+                            value="{{ old('bonus_percentage', $lottery_clock->bonus_percentage) }}">
+                        @error('bonus_percentage')
+                            <p class="field-error">{{ $message }}</p>
+                        @enderror
+                    </label>
+
+                    <label class="form-field">
+                        <span>Bonus Enable</span>
+                        <select name="bonus_enabled" required>
+                            <option value="0" @selected(old('bonus_enabled', $lottery_clock->bonus_enabled) == 0)>Disabled</option>
+                            <option value="1" @selected(old('bonus_enabled', $lottery_clock->bonus_enabled) == 1)>Enabled</option>
+                        </select>
+                        <small>Credits this percentage of every bet at release, win or lose. Whole kyat, rounded down.</small>
+                        @error('bonus_enabled')
+                            <p class="field-error">{{ $message }}</p>
+                        @enderror
+                    </label>
+
+                    <label class="form-field">
                         <span>Close before (minutes)</span>
                         <input type="text" placeholder="Enter minutes" name="close_before"
                             value="{{ old('close_before', $lottery_clock->close_before) }}">
