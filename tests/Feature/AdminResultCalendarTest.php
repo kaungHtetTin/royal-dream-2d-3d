@@ -111,12 +111,12 @@ class AdminResultCalendarTest extends TestCase
 
     public function test_month_navigation_crosses_years_and_type_tabs_preserve_the_month(): void
     {
-        $response = $this->get('/admin/lotteries/records?type=3&year=2026&month=12')->assertOk()
+        $response = $this->get('/admin/lotteries/records?type=2&year=2026&month=12')->assertOk()
             ->assertSee('Previous month: November 2026')->assertSee('Next month: January 2027');
         $this->assertSame('2026-11', $response->viewData('previousMonth')->format('Y-m'));
         $this->assertSame('2027-01', $response->viewData('nextMonth')->format('Y-m'));
         $response->assertSee(route('admin.lotteries.records', ['type' => 2, 'year' => 2026, 'month' => 12]));
-        $response->assertSee(route('admin.lotteries.records', ['type' => 3, 'year' => 2027, 'month' => 1]));
+        $response->assertSee(route('admin.lotteries.records', ['type' => 2, 'year' => 2027, 'month' => 1]));
     }
 
     public function test_leap_year_and_default_myanmar_month_are_correct(): void
@@ -135,10 +135,9 @@ class AdminResultCalendarTest extends TestCase
         $this->result(15, '007', '2026-11-01 15:30:00', 3);
         $response = $this->get('/admin/lotteries/records?type=3&year=2026&month=11')->assertOk()
             ->assertSee('MM 3D Calendar')->assertSee('03:30 PM')->assertSee('007');
-        $day = $response->viewData('calendarWeeks')->collapse()
-            ->first(fn ($day) => $day['date']->toDateString() === '2026-11-01');
-        $this->assertSame('007', $day['results']['15:30']['number']);
-        $this->assertCount(1, $day['results']);
+        $draw = $response->viewData('months')[10]['draws'][0];
+        $this->assertSame('2026-11-01', $draw['date']->toDateString());
+        $this->assertSame('007', $draw['number']);
     }
 
     public function test_full_month_is_not_truncated_at_one_hundred_records(): void
@@ -155,25 +154,27 @@ class AdminResultCalendarTest extends TestCase
         $this->assertCount(4, $day['results']);
     }
 
-    public function test_3d_calendar_schedules_only_first_and_sixteenth_including_weekends(): void
+    public function test_3d_calendar_matches_user_app_with_twelve_months_and_two_draws_each(): void
     {
-        foreach ([[2026, 11], [2024, 2], [2027, 1]] as [$year, $month]) {
-            $response = $this->get('/admin/lotteries/records?type=3&year='.$year.'&month='.$month)
-                ->assertOk()->assertSee('Two draws each month: 1st and 16th at 03:30 PM.')
-                ->assertSee('No scheduled draw');
-            $days = $response->viewData('calendarWeeks')->collapse()->where('in_month', true);
-            $scheduled = $days->where('is_scheduled', true)->values();
-            $this->assertCount(2, $scheduled);
-            $this->assertSame([1, 16], $scheduled->map(fn ($day) => $day['date']->day)->all());
-            foreach ($scheduled as $day) {
-                $this->assertSame(['15:30'], array_keys($day['results']));
-                $this->assertNull($day['results']['15:30']['number']);
-            }
-            foreach ($days->where('is_scheduled', false) as $day) {
-                $this->assertSame([], $day['results']);
-            }
+        $this->result(15, '007', '2026-01-01 15:30:00', 3);
+        $this->result(15, '123', '2026-11-16 15:30:00', 3);
+        $this->result(15, '456', '2026-11-16 15:31:00', 3);
+        $this->result(15, '999', '2025-11-16 15:30:00', 3);
+        $response = $this->get('/admin/lotteries/records?type=3&year=2026&month=11')->assertOk()
+            ->assertSee('Two draws each month: 1st and 16th at 03:30 PM.')
+            ->assertSee('Year navigation')->assertSee('Previous year: 2025')->assertSee('Next year: 2027')
+            ->assertSee('007')->assertSee('456')->assertDontSee('No scheduled draw')
+            ->assertDontSee('Monthly results calendar')->assertDontSee('Jump to month');
+        $months = $response->viewData('months');
+        $this->assertCount(12, $months);
+        foreach ($months as $index => $month) {
+            $this->assertSame($index + 1, $month['date']->month);
+            $this->assertCount(2, $month['draws']);
+            $this->assertSame([1, 16], $month['draws']->map(fn ($draw) => $draw['date']->day)->all());
         }
-        $response = $this->get('/admin/lotteries/records?type=3&year=2026&month=11')->assertOk();
+        $this->assertSame('007', $months[0]['draws'][0]['number']);
+        $this->assertSame('456', $months[10]['draws'][1]['number']);
+        $this->assertNull($months[11]['draws'][0]['number']);
         $response->assertSee(route('admin.lotteries.edit-day', [
             'type' => 3, 'date' => '2026-11-01', 'source' => 'calendar',
         ]))->assertDontSee(route('admin.lotteries.edit-day', [
@@ -181,6 +182,8 @@ class AdminResultCalendarTest extends TestCase
         ]))->assertDontSee(route('admin.lotteries.edit-day', [
             'type' => 3, 'date' => '2026-11-16', 'source' => 'calendar',
         ]));
+        $this->put(route('admin.lotteries.update-day'), ['type' => 3, 'date' => '2026-11-01',
+            'numbers' => ['15:30' => '008']])->assertRedirect(route('admin.lotteries.records', ['type' => 3, 'year' => 2026]));
     }
 
     public function test_3d_history_cannot_be_edited_on_non_draw_dates(): void

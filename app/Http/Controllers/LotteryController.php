@@ -116,7 +116,10 @@ class LotteryController extends Controller
             return route('admin.index', array_filter(['date' => $data['date'], 'year' => $data['year'] ?? null]));
         }
 
-        return route('admin.lotteries.records', ['type' => $data['type'], 'year' => $date->year, 'month' => $date->month]);
+        return route('admin.lotteries.records', array_filter([
+            'type' => $data['type'], 'year' => $date->year,
+            'month' => (int) $data['type'] === 3 ? null : $date->month,
+        ]));
     }
 
     public function records(Request $req)
@@ -130,6 +133,28 @@ class LotteryController extends Controller
         $type = (int) ($filters['type'] ?? 2);
         $month = CarbonImmutable::create((int) ($filters['year'] ?? $today->year),
             (int) ($filters['month'] ?? $today->month), 1, 0, 0, 0, 'Asia/Yangon');
+
+        if ($type === 3) {
+            $records = Lottery::where('lottery_type_id', 3)->whereYear('created_at', $month->year)
+                ->orderBy('created_at')->orderBy('id')->get()
+                ->filter(fn ($record) => in_array($record->created_at->day, [1, 16], true));
+            $byDate = $records->keyBy(fn ($record) => $record->created_at->toDateString());
+            $months = collect(range(1, 12))->map(function ($number) use ($month, $byDate) {
+                $start = $month->startOfYear()->month($number);
+
+                return ['date' => $start, 'draws' => collect([1, 16])->map(function ($day) use ($start, $byDate) {
+                    $date = $start->day($day)->setTime(15, 30);
+
+                    return ['date' => $date, 'number' => $byDate->get($date->toDateString())?->number,
+                        'due' => $date->lte(CarbonImmutable::now('Asia/Yangon'))];
+                })];
+            });
+
+            return view('admin.calendar-3d', [
+                'page_name' => '3D Calendar', 'selectedYear' => $month->year,
+                'today' => $today, 'months' => $months, 'recordCount' => $records->count(),
+            ]);
+        }
 
         $records = Lottery::visibleDraws()->with('clock:id,hour,minute,second,morning')
             ->where('lottery_type_id', $type)
