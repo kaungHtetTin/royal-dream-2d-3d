@@ -39,6 +39,9 @@
                 <div class="calendar-title">
                     <p class="eyebrow">RESULT HISTORY</p>
                     <h2 id="calendar-month-title">{{ $selectedMonth->format('F Y') }}</h2>
+                    @if ($type == 3)
+                        <p>Two draws each month: 1st and 16th at 03:30 PM.</p>
+                    @endif
                     <p>{{ number_format($recordCount) }} saved {{ $recordCount === 1 ? 'record' : 'records' }} &middot; {{ $resultDayCount }} {{ $resultDayCount === 1 ? 'day' : 'days' }} with results</p>
                 </div>
                 <nav class="calendar-navigation" aria-label="Month navigation">
@@ -91,7 +94,8 @@
                                     <div class="calendar-day-heading">
                                         <time datetime="{{ $day['date']->toDateString() }}" @if($day['is_today']) aria-current="date" @endif>{{ $day['date']->day }}</time>
                                         @if ($day['is_today']) <span>Today</span> @endif
-                                        @if ($day['in_month'] && $day['date']->lte($today))
+                                        @if ($type == 3 && $day['in_month'] && $day['is_scheduled']) <span>Draw day</span> @endif
+                                        @if ($day['in_month'] && $day['date']->lte($today) && ($type != 3 || $day['is_scheduled']))
                                             <button type="button" class="calendar-edit-day" data-toggle="modal" data-target="#history-edit-modal"
                                                 data-history-url="{{ route('admin.lotteries.edit-day', [
                                                 'type' => $type, 'date' => $day['date']->toDateString(), 'source' => 'calendar',
@@ -111,7 +115,7 @@
                                                 @endforeach
                                             </dl>
                                         @else
-                                            <p class="calendar-day-empty">{{ $type == 2 && $day['is_weekend'] ? 'No scheduled draw' : 'No saved result' }}</p>
+                                            <p class="calendar-day-empty">{{ ! $day['is_scheduled'] ? 'No scheduled draw' : 'No saved result' }}</p>
                                         @endif
                                     @endif
                                 </div>

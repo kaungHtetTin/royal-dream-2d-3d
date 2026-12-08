@@ -8,6 +8,11 @@ use Carbon\CarbonImmutable;
 
 class LotteryHistory
 {
+    public static function isDrawDate(int $type, CarbonImmutable $date): bool
+    {
+        return $type === 3 ? in_array($date->day, [1, 16], true) : ! $date->isWeekend();
+    }
+
     public static function extraDrawsEnabled(): bool
     {
         return (bool) config('lottery.thai_2d_extra_draws_enabled', false);

@@ -95,12 +95,18 @@ class LotteryController extends Controller
 
     private function dayFilters(Request $req): array
     {
-        return $req->validate([
+        $data = $req->validate([
             'type' => 'required|integer|in:2,3',
             'date' => 'required|date_format:Y-m-d|after_or_equal:1900-01-01|before_or_equal:'.CarbonImmutable::now('Asia/Yangon')->toDateString(),
             'source' => 'sometimes|in:calendar,dashboard',
             'year' => 'nullable|integer|between:1900,9999',
         ]);
+        if ((int) $data['type'] === 3
+            && ! LotteryHistory::isDrawDate(3, CarbonImmutable::parse($data['date'], 'Asia/Yangon'))) {
+            throw ValidationException::withMessages(['date' => '3D draws are scheduled only on the 1st and 16th of each month.']);
+        }
+
+        return $data;
     }
 
     private function historyReturnUrl(array $data): string
@@ -145,9 +151,10 @@ class LotteryController extends Controller
         $gridEnd = $month->endOfMonth()->endOfWeek(CarbonImmutable::SUNDAY);
         for ($date = $month->startOfWeek(CarbonImmutable::MONDAY); $date->lessThanOrEqualTo($gridEnd); $date = $date->addDay()) {
             $inMonth = $date->month === $month->month && $date->year === $month->year;
+            $scheduled = LotteryHistory::isDrawDate($type, $date);
             $saved = $resultsByDate->get($date->toDateString(), collect());
             $results = $saved->all();
-            if ($inMonth && $type === 2 && ! $date->isWeekend()) {
+            if ($inMonth && $scheduled) {
                 foreach ($draws as $time => $label) {
                     if (! isset($results[$time])) {
                         $results[$time] = ['time' => $time, 'label' => $label, 'number' => null];
@@ -156,7 +163,7 @@ class LotteryController extends Controller
             }
             ksort($results);
             $days->push(['date' => $date, 'in_month' => $inMonth, 'is_today' => $date->isSameDay($today),
-                'is_weekend' => $date->isWeekend(), 'results' => $results]);
+                'is_weekend' => $date->isWeekend(), 'is_scheduled' => $scheduled, 'results' => $results]);
         }
 
         return view('admin.calendar-2d', [

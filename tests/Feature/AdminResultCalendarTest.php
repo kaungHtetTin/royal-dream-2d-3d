@@ -155,6 +155,54 @@ class AdminResultCalendarTest extends TestCase
         $this->assertCount(4, $day['results']);
     }
 
+    public function test_3d_calendar_schedules_only_first_and_sixteenth_including_weekends(): void
+    {
+        foreach ([[2026, 11], [2024, 2], [2027, 1]] as [$year, $month]) {
+            $response = $this->get('/admin/lotteries/records?type=3&year='.$year.'&month='.$month)
+                ->assertOk()->assertSee('Two draws each month: 1st and 16th at 03:30 PM.')
+                ->assertSee('No scheduled draw');
+            $days = $response->viewData('calendarWeeks')->collapse()->where('in_month', true);
+            $scheduled = $days->where('is_scheduled', true)->values();
+            $this->assertCount(2, $scheduled);
+            $this->assertSame([1, 16], $scheduled->map(fn ($day) => $day['date']->day)->all());
+            foreach ($scheduled as $day) {
+                $this->assertSame(['15:30'], array_keys($day['results']));
+                $this->assertNull($day['results']['15:30']['number']);
+            }
+            foreach ($days->where('is_scheduled', false) as $day) {
+                $this->assertSame([], $day['results']);
+            }
+        }
+        $response = $this->get('/admin/lotteries/records?type=3&year=2026&month=11')->assertOk();
+        $response->assertSee(route('admin.lotteries.edit-day', [
+            'type' => 3, 'date' => '2026-11-01', 'source' => 'calendar',
+        ]))->assertDontSee(route('admin.lotteries.edit-day', [
+            'type' => 3, 'date' => '2026-11-08', 'source' => 'calendar',
+        ]))->assertDontSee(route('admin.lotteries.edit-day', [
+            'type' => 3, 'date' => '2026-11-16', 'source' => 'calendar',
+        ]));
+    }
+
+    public function test_3d_history_cannot_be_edited_on_non_draw_dates(): void
+    {
+        $this->getJson(route('admin.lotteries.edit-day', ['type' => 3, 'date' => '2026-11-08']))
+            ->assertUnprocessable()->assertJsonValidationErrors('date');
+        $this->putJson(route('admin.lotteries.update-day'), ['type' => 3, 'date' => '2026-11-08',
+            'numbers' => ['15:30' => '007']])->assertUnprocessable()->assertJsonValidationErrors('date');
+        $this->assertDatabaseCount('lotteries', 0);
+    }
+
+    public function test_3d_sixteenth_result_can_only_be_saved_after_draw_time(): void
+    {
+        CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-11-16 15:29:00', 'Asia/Yangon'));
+        $values = ['type' => 3, 'date' => '2026-11-16', 'numbers' => ['15:30' => '007']];
+        $this->putJson(route('admin.lotteries.update-day'), $values)->assertUnprocessable();
+        CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-11-16 15:30:00', 'Asia/Yangon'));
+        $this->putJson(route('admin.lotteries.update-day'), $values)->assertOk();
+        $this->assertDatabaseHas('lotteries', ['lottery_type_id' => 3, 'clock_id' => 15,
+            'number' => '007', 'created_at' => '2026-11-16 15:30:00']);
+    }
+
     public function test_latest_saved_result_is_shown_when_a_draw_has_duplicates(): void
     {
         $this->result(11, '07', '2026-11-09 09:30:00');
