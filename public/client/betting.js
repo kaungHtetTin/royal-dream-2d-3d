@@ -339,6 +339,16 @@ function buy(params) {
     );
     const isHot = (n) =>
         type === 2 && hot.some((x) => String(x.number)[0] === String(n)[0]);
+    const relatedNumbers = (n) =>
+        type === 3 ? permutations(n) : [n, [...n].reverse().join("")];
+    function setRelated(n, checked) {
+        for (const value of new Set(relatedNumbers(n))) {
+            if (!numbers.some((x) => String(x.number) === value && !Number(x.disable)))
+                continue;
+            if (checked) selected.add(value);
+            else selected.delete(value);
+        }
+    }
     function draw() {
         const grid = $(view.element, ".number-grid");
         grid.innerHTML = numbers
@@ -359,20 +369,26 @@ function buy(params) {
     }
     on(view.element, "click", "[data-number]", (e, target) => {
         const n = target.dataset.number;
-        selected = toggleNumbers(
-            selected,
-            reverse
-                ? type === 3
-                    ? permutations(n)
-                    : [n, [...n].reverse().join("")]
-                : [n],
-            numbers,
-        );
+        if (reverse) setRelated(n, !selected.has(n));
+        else selected = toggleNumbers(selected, [n], numbers);
         draw();
     });
     on(view.element, "click", '[data-action="reverse"]', (e, target) => {
         reverse = !reverse;
         target.setAttribute("aria-pressed", String(reverse));
+        // Native reverseSelection/roundSelection updates the current grid in order.
+        for (const number of numbers) {
+            const n = String(number.number);
+            if (selected.has(n)) {
+                if (type === 3) setRelated(n, reverse);
+                else {
+                    const pair = [...n].reverse().join("");
+                    if (reverse) setRelated(n, true);
+                    else selected.delete(pair);
+                }
+            }
+        }
+        draw();
     });
     on(view.element, "click", '[data-action="clear"]', () => {
         selected.clear();

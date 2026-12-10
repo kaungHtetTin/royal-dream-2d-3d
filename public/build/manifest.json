@@ -1,11 +1,11 @@
 {
   "public/client/app.css": {
-    "file": "assets/app-4b415e03.css",
+    "file": "assets/app-d61bea08.css",
     "isEntry": true,
     "src": "public/client/app.css"
   },
   "public/client/app.js": {
-    "file": "assets/app-c3160721.js",
+    "file": "assets/app-2975ed65.js",
     "isEntry": true,
     "src": "public/client/app.js"
   },

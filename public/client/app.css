@@ -1921,7 +1921,13 @@ a {
 .primary, .primary:hover { color: #100d05; }
 .buy-controls { background: #211b0e; border: 1px solid var(--border); }
 .buy-controls .input, .quick-button { background: var(--surface); color: var(--ink); }
-.reverse-button[aria-pressed="true"] { background: var(--selected); color: var(--gold); }
+.reverse-button[aria-pressed="true"] {
+    background: #f3cc62;
+    color: #100d05;
+    border-color: #ffe6a1;
+    box-shadow: 0 0 0 2px #f3cc6255;
+    font-weight: 800;
+}
 .bottom-nav { border-top: 1px solid var(--border); }
 .main-bar .app-bar-title strong { font-size: clamp(14px, 4vw, 18px); letter-spacing: 0; }
 .auth-hero strong { overflow-wrap: anywhere; }
